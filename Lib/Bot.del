@@ -26,7 +26,7 @@ enum EnemyType{
 }
 
 // TAG Bot/Asset ----------
-define createBotInterval : 0.3;
+define createBotInterval : 0.1;
 
 void CreateBotsByAsset(define asset!, define team!, define addLimitNum!)"CreateBotsByAsset"{
     define addNum! = 0;
@@ -57,7 +57,7 @@ void CreateBotsByAsset(define asset!, define team!, define addLimitNum!)"CreateB
             addNum ++;
 
             Wait(createBotInterval, WaitBehavior.IgnoreCondition);
-            // WaitUntilServerLoadLimitRelease();
+            WaitUntil(!IsServerLoadLimiting(), MaxValue());
         }
     }
 }
@@ -65,7 +65,7 @@ void CreateBotsByAsset(define asset!, define team!, define addLimitNum!)"CreateB
 void DestroyBots(define team!)"DestroyBots"{
     for(define slotIdx! = 0; slotIdx < builtinMaxSlotNum; slotIdx ++){
         DestroyDummyBot(team, slotIdx);
-        Wait(0.01, WaitBehavior.IgnoreCondition);
+        Wait(createBotInterval, WaitBehavior.IgnoreCondition);
     }
 }
 
@@ -137,11 +137,11 @@ void SetMoveDir() playervar "SetMoveDir"{
         // IsInLineOfSight(EyePosition(ep), objOnPos, BarrierLOS.NoBarriersBlock) &&
         (
             // when close lose, any-role secure obj until 3mans on obj
-            IsCloseWin(EnemyTeamOf()) ? plyNumOnObj < 3 :
-            // tank secure obj until 1mans on obj
-            isTank ?                    plyNumOnObj < 1 :
-            // other-role secure by distance close
-            IsTrueProbability(ActionRange.CanFind - distToTarget)
+            IsCloseWin(EnemyTeamOf())   ? plyNumOnObj < 3 :
+            // tank-role, secure obj until 1mans on obj
+            isTank                      ? plyNumOnObj < 1 :
+            // other-role, not secure obj and move for combat
+                                        false
         )
     ){
         // move to object
