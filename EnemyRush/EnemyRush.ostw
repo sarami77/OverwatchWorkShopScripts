@@ -545,7 +545,7 @@ if(
 }
 
 // TAG EnemyBot/Config ----------
-define spawnTimeBase: 16;
+define spawnTimeBase: 12;
 define spawnTimeScaleEachLevel:
     confirmGameDifficulty == GameDifficulty.EASY ?              1.0 :
     confirmGameDifficulty == GameDifficulty.NORMAL ?            0.9 :   //-0.1
@@ -1120,7 +1120,6 @@ if(
             DestroyBots(enemyTeam);
 
             // release count action wait
-            WaitUntil(countActionWait <= 0, 1);
             countActionWait = 0;
 
             CreateBotsByAsset(asset, enemyTeam, maxCreateEnemyBotNum);
@@ -1770,7 +1769,7 @@ globalvar define dbgBasePosition!;
 define GetPlaceAreaBasePosition(define basePosition, define baseDirection, define baseDistance) globalvar "GetPlaceAreaBasePosition"{
     dbgBasePosition = basePosition;
     
-    define returnPosition = null;
+    define returnPosition! = null;
 
     // get blockedPos by collision position of extension line
     blockedPos = BlockedPosition(
@@ -1794,15 +1793,15 @@ define searchPositionTryCountMax: 10;
 define searchPositionInterval: 0.1;
 
 define GetTeleportBasePosition() globalvar "GetTeleportBasePosition"{
-    define returnPosition = null;
-    define objPos = CurrentObjectPosition();
+    define returnPosition! = null;
+    define objPos! = CurrentObjectPosition();
     define clsPlyr = ClosestPlayerTo(objPos, humanTeam);
 
     for(define searchPositionTryCount = 0; searchPositionTryCount < searchPositionTryCountMax; searchPositionTryCount++){
         define candidatePosition = GetCandidatePosition(placeAreaBasePosition, placeAreaSize);
         candidatePosition = GetSnapedPosition(candidatePosition, placeAreaBaseSize * 2.0);
         if(
-            IsValidPosition(candidatePosition, clsPlyr)
+            IsValidPosition(candidatePosition, clsPlyr, true)
         ){
             returnPosition = candidatePosition; 
             break;
@@ -1831,7 +1830,7 @@ void SetTeleportCandidatePositionArray(define basePosition) globalvar "SetTelepo
         ){
             teleportCandidatePositionArray[CountOf(teleportCandidatePositionArray)] = candidatePosition;
 
-            // dbgPlyEft(candidatePosition);
+            dbgPlyEft(candidatePosition);
         }
 
         Wait(searchPositionInterval, WaitBehavior.IgnoreCondition);
@@ -1880,34 +1879,41 @@ define CanSnapMapSurface()"CanSnapMapSurface"{
 }
 
 // TAG EnemyBot/Teleport/CheckCandidatePosition
-define IsValidPosition(define checkPosition, define checkTarget)"CheckCandidatePosition"{
+define IsValidPosition(define checkPosition, define checkTarget, define isHardCheck = false)"CheckCandidatePosition"{
     define isValid = false;
+
     if(
-        // not too close from spawn point
-        DistanceBetween(
-            checkPosition,
-            SpawnPoints(humanTeam)[0]
-        ) > ActionRange.CanFind
-            &&
-        // // not too close from object position
-        // DistanceBetween(
-        //     checkPosition,
-        //     CurrentObjectPosition()
-        // ) > teleportAreaSize
-        //     &&
         // has line to checkTarget
         IsInLineOfSight(
             PositionOffsetY1() + checkPosition,
             PositionOffsetY1() + PositionOf(checkTarget),
             BarrierLOS.NoBarriersBlock
+        ) &&
+        (
+            isHardCheck ?
+                (
+                    // not too close from spawn point
+                    DistanceBetween(
+                        checkPosition,
+                        SpawnPoints(humanTeam)[0]
+                    ) > ActionRange.CanFind
+                        &&
+                    // not too close from object position
+                    DistanceBetween(
+                        checkPosition,
+                        CurrentObjectPosition()
+                    ) > teleportAreaSize
+                )
+            :
+                true
         )
     ){
         isValid = true;
     }
+    
 
     return isValid;
 }
-
 
 playervar define telBeam!;
 define showTeleportBeamTime: 0.5;
