@@ -26,7 +26,7 @@ enum EnemyType{
 }
 
 // TAG Bot/Asset ----------
-define createBotInterval : 0.1;
+define createBotInterval : 0.3;
 
 void CreateBotsByAsset(define asset!, define team!, define addLimitNum!)"CreateBotsByAsset"{
     define addNum! = 0;
@@ -35,6 +35,7 @@ void CreateBotsByAsset(define asset!, define team!, define addLimitNum!)"CreateB
     for(define assetIdx! = 0; assetIdx < CountOf(asset); assetIdx++){
         // run bot count in asset
         asset[assetIdx][BotAsset.Count] = RoundToInteger(asset[assetIdx][BotAsset.Count], Rounding.Up);
+
         for(define botCount! = 0; botCount < asset[assetIdx][BotAsset.Count]; botCount ++){
             if(addNum >= addLimitNum){
                 break;
@@ -65,7 +66,6 @@ void CreateBotsByAsset(define asset!, define team!, define addLimitNum!)"CreateB
 void DestroyBots(define team!)"DestroyBots"{
     for(define slotIdx! = 0; slotIdx < builtinMaxSlotNum; slotIdx ++){
         DestroyDummyBot(team, slotIdx);
-        Wait(createBotInterval, WaitBehavior.IgnoreCondition);
     }
 }
 
@@ -83,9 +83,11 @@ playervar define enableRetreat! = true;
 void SetMoveDir() playervar "SetMoveDir"{
     if(noMoving) return;
 
+    define hero! = HeroOfWithDuplicate();
+    define isTank! = IsTankHero(hero);
+    // define isDamage! = IsDamageHero(hero);
     define distToTarget = DistanceBetween(ep, aimTarget);
     define objOnPos = CurrentObjectOnPosition();
-    define isTank = IsTankHero(HeroOfWithDuplicate());
     define plyNumOnObj = NumberOfPlayersOnObjective(TeamOf());
     // move for heal
     if(
@@ -130,19 +132,23 @@ void SetMoveDir() playervar "SetMoveDir"{
     }
     // move for secure object in combat
     else if(
-        objOnPos != null &&
-        // can find object range
-        DistanceBetween(ep, objOnPos) <= ActionRange.CanFind &&
-        // has line to obj
-        // IsInLineOfSight(EyePosition(ep), objOnPos, BarrierLOS.NoBarriersBlock) &&
         (
-            // when close lose, any-role secure obj until 3mans on obj
+            // when close lose, secure obj until 3mans on obj
             IsCloseWin(EnemyTeamOf())   ? plyNumOnObj < 3 :
-            // tank-role, secure obj until 1mans on obj
-            isTank                      ? plyNumOnObj < 1 :
-            // other-role, not secure obj and move for combat
+            // tank-role, secure obj until 2mans on obj
+            isTank                      ? plyNumOnObj < 2 :
+            // other-role, not secure obj
                                         false
+        ) &&
+        (
+            objOnPos != null &&
+            // can find object range
+            DistanceBetween(ep, objOnPos) <= ActionRange.CanFind
+            // has line to obj
+            // IsInLineOfSight(EyePosition(ep), objOnPos, BarrierLOS.NoBarriersBlock)
         )
+
+    
     ){
         // move to object
         moveTarget = objOnPos;
