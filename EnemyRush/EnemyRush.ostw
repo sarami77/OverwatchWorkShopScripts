@@ -545,7 +545,7 @@ if(
 }
 
 // TAG EnemyBot/Config ----------
-define spawnTimeBase: 16;
+define spawnTimeBase: 12;
 define spawnTimeScaleEachLevel:
     confirmGameDifficulty == GameDifficulty.EASY ?              1.0 :
     confirmGameDifficulty == GameDifficulty.NORMAL ?            0.9 :   //-0.1
@@ -1760,7 +1760,7 @@ if(
     }
 
     Wait(3.0, WaitBehavior.IgnoreCondition);
-    // WaitUntilServerLoadLimitRelease();
+    WaitUntil(!IsServerLoadLimiting(), MaxValue());
     LoopIfConditionIsTrue();
 }
 
@@ -1801,7 +1801,9 @@ define GetTeleportBasePosition() globalvar "GetTeleportBasePosition"{
     for(define searchPositionTryCount = 0; searchPositionTryCount < searchPositionTryCountMax; searchPositionTryCount++){
         define candidatePosition = GetCandidatePosition(placeAreaBasePosition, placeAreaSize);
         candidatePosition = GetSnapedPosition(candidatePosition, placeAreaBaseSize * 2.0);
-        if(IsValidPosition(candidatePosition, clsPlyr)){
+        if(
+            IsValidPosition(candidatePosition, clsPlyr)
+        ){
             returnPosition = candidatePosition; 
             break;
         }
@@ -1813,8 +1815,6 @@ define GetTeleportBasePosition() globalvar "GetTeleportBasePosition"{
 }
 
 // TAG EnemyBot/Teleport/SetTeleportCandidatePositionArray
-// globalvar define dbgIcons;
-
 void SetTeleportCandidatePositionArray(define basePosition) globalvar "SetTeleportCandidatePositionArray"{
     define closePlayer = ClosestPlayerTo(basePosition, humanTeam);
 
@@ -1826,13 +1826,12 @@ void SetTeleportCandidatePositionArray(define basePosition) globalvar "SetTelepo
     ){
         define candidatePosition = GetCandidatePosition(basePosition, teleportAreaSize);
         candidatePosition = GetSnapedPosition(candidatePosition, teleportAreaSize * 2.0);
-        if(IsValidPosition(candidatePosition, closePlayer)){
+        if(
+            IsValidPosition(candidatePosition, closePlayer)
+        ){
             teleportCandidatePositionArray[CountOf(teleportCandidatePositionArray)] = candidatePosition;
 
-            // dbgIcons[CountOf(dbgIcons)] = CreateEffect(showDebugEffect ? hp : null,
-            //     Effect.Orb, Color.White,
-            //     candidatePosition,
-            //     1, EffectRev.None);
+            // dbgPlyEft(candidatePosition);
         }
 
         Wait(searchPositionInterval, WaitBehavior.IgnoreCondition);
@@ -1888,14 +1887,14 @@ define IsValidPosition(define checkPosition, define checkTarget)"CheckCandidateP
         DistanceBetween(
             checkPosition,
             SpawnPoints(humanTeam)[0]
-        ) > ActionRange.Far
+        ) > ActionRange.CanFind
             &&
-        // not too close from object position
-        DistanceBetween(
-            checkPosition,
-            CurrentObjectPosition()
-        ) > teleportAreaSize
-            &&
+        // // not too close from object position
+        // DistanceBetween(
+        //     checkPosition,
+        //     CurrentObjectPosition()
+        // ) > teleportAreaSize
+        //     &&
         // has line to checkTarget
         IsInLineOfSight(
             PositionOffsetY1() + checkPosition,
