@@ -1809,8 +1809,7 @@ define GetTeleportBasePosition() globalvar "GetTeleportBasePosition"{
 
     for(define searchPositionTryCount = 0; searchPositionTryCount < searchPositionTryCountMax; searchPositionTryCount++){
         define candidatePosition = GetCandidatePosition(placeAreaBasePosition, placeAreaSize);
-        candidatePosition = NearestWalkablePosition(candidatePosition);
-
+        candidatePosition = GetSnapedPosition(candidatePosition, placeAreaBaseSize * 2.0);
         if(
             IsValidPosition(candidatePosition, clsPlyr, true)
         ){
@@ -1835,8 +1834,7 @@ void SetTeleportCandidatePositionArray(define basePosition) globalvar "SetTelepo
         searchPositionTryCount++
     ){
         define candidatePosition = GetCandidatePosition(basePosition, teleportAreaSize);
-        candidatePosition = NearestWalkablePosition(candidatePosition);
-        
+        candidatePosition = GetSnapedPosition(candidatePosition, teleportAreaSize * 2.0);
         if(
             IsValidPosition(candidatePosition, closePlayer)
         ){
@@ -1862,10 +1860,37 @@ define GetCandidatePosition(define basePosition, define randomSize) "GetCandidat
     return candidatePosition;
 }
 
+// TAG EnemyBot/Teleport/GetSnapedPosition
+define GetSnapedPosition(define inputPosition, define dropDistance)"GetSnapedPosition"{
+    if(
+        CanSnapMapSurface()
+    ){
+        inputPosition = NearestWalkablePosition(inputPosition);
+    }
+    else{
+        inputPosition = BelowPosition(inputPosition + Vector(0, dropDistance, 0));
+    }
+    return inputPosition;
+}
+
+define CanSnapMapSurface()"CanSnapMapSurface"{
+    // walkable position is far
+    return 
+    !(
+        (
+            CurrentMap() == Map.Kings_Row ||
+            CurrentMap() == Map.Kings_Row_Winter
+        )
+            &&
+        ObjectiveIndex() == 0
+            &&
+        !IsTeamOnObject(humanTeam)
+    );
+}
 
 // TAG EnemyBot/Teleport/CheckCandidatePosition
 define IsValidPosition(define checkPosition, define checkTarget, define isHardCheck = false)"CheckCandidatePosition"{
-    define isValid! = false;
+    define isValid = false;
 
     if(
         // has line to checkTarget
@@ -1976,7 +2001,7 @@ void DoTeleport(define isBeamFromBody!, define isTeleportToOnObject!)"DoTeleport
     else if(CountOf(teleportCandidatePositionArray) > 0){
         // set teleportPosition by teleport candidate position array
         newPosition = RandomValueInArray(teleportCandidatePositionArray);
-            }
+    }
     else{
         newPosition = teleportBasePosition;
     }
