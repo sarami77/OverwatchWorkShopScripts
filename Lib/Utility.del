@@ -317,30 +317,50 @@ define BlockedPositionByLocalVector(define player!, define localVector!, define 
     return blockedPosition;
 }
 
-define GetGrapplePosition(define detectDist!, define isForward!) playervar "GetGrapplePosition"{
+define GetGrapplePosition(define baseDir!, define checkDirNum!, define detectDist!, define canGrapGround!) playervar "GetGrapplePosition"{
     define grapplePosition! = null;
     
     //DirectionFromAngles
-    define mainDir! = isForward ? Forward() : Backward();
     define checkDirList! =  [
-        mainDir,
-        mainDir + Left(),
-        mainDir + Right(),
+        baseDir,
+        baseDir + Left(),
+        baseDir + Right(),
         Left(),
         Right()
     ];
+    
+    if(checkDirNum > CountOf(checkDirList)){
+        checkDirNum = CountOf(checkDirList);
+    }
 
     define maxDistPoint! = null;
     define maxDist! = 0;
-    for(define index! = 0; index < CountOf(checkDirList); index++){
+
+    // search most long distance each dir
+    for(define index! = 0; index < checkDirNum; index++){
         define dir! = WorldVectorOf(checkDirList[index], ep);
         define blockedPosition! = BlockedPosition(ep, dir, detectDist);
         define distToBloked! = DistanceBetween(ep, blockedPosition);
 
         if(
-            // block detected
-            distToBloked < detectDist &&
-            // can update maxDist
+            // not blocked
+            distToBloked >= detectDist &&
+            // can grap ground 
+            canGrapGround
+        ){
+            // update position to ground
+            blockedPosition = BelowPosition(blockedPosition);
+            distToBloked = DistanceBetween(ep, blockedPosition);
+        }
+
+        if(
+            (
+                canGrapGround ?
+                    true :
+                    // blocked
+                    distToBloked < detectDist
+            ) &&
+            // more long dist
             distToBloked > maxDist
         ){
             maxDist = distToBloked;
