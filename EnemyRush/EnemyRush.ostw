@@ -1459,6 +1459,15 @@ define freezeTargetCondition(define target):
             AltitudeOf(target) <= 3 &&
             IsInLineOfSight(EyePosition(ep), EyePosition(target), BarrierLOS.EnemyBarriersBlock);
 
+define CreateWarningHud(define message!)"CreateWarningHud"{
+    return CreateHudText(AllPlayers(humanTeam), null, null, message,
+        Location.Top, 200, null, null, cautionColor, HudTextRev.Color, Spectators.VisibleAlways);
+}
+
+void PlayWarningSound()"PlayWarningSound"{
+    PlayEffect(AllPlayers(humanTeam), PlayEffect.DebuffImpactSound, null, teleportBasePosition, 100);
+}
+
 rule: "EnemyBot/Mod/Freeze"
 Event.OngoingPlayer
 if(
@@ -1546,9 +1555,8 @@ if(
     define spawnRushDuration! = RandomInteger(20, 30);
     define spawnDelay! = RandomInteger(1, 5);
     spawnRushCount = RoundToInteger(spawnRushDuration / spawnDelay, Rounding.Down);
-
-    define rushHud! = CreateHudText(AllPlayers(humanTeam), null, null, "horde rush incoming !",
-        Location.Top, 200, null, null, cautionColor, HudTextRev.Color, Spectators.VisibleAlways);
+    define hud! = CreateWarningHud("enemy horde-rush incoming!");
+    
     for(; spawnRushCount > 0; spawnRushCount--){
         Respawn(
             FilteredArray(
@@ -1558,7 +1566,7 @@ if(
         );
         Wait(spawnDelay, WaitBehavior.IgnoreCondition);
     }
-    DestroyHudText(rushHud);
+    DestroyHudText(hud);
 
     LoopIfConditionIsTrue();
 }
@@ -1597,9 +1605,8 @@ if(
     );
     define shotCallDelay! = RandomReal(0.1, 1.0);
     shotCallCount = RoundToInteger(CountOf(activeEnemys) * RandomReal(1.0, 3.0), Rounding.Down);
+    define hud! = CreateWarningHud("enemy all-out-ult incoming!");
 
-    define rushHud! = CreateHudText(AllPlayers(humanTeam), null, null, "ult rush incoming !",
-        Location.Top, 200, null, null, cautionColor, HudTextRev.Color, Spectators.VisibleAlways);
     for(; shotCallCount > 0; shotCallCount--){
         define player! = activeEnemys[(shotCallCount - 1) % CountOf(activeEnemys)];
 
@@ -1613,7 +1620,7 @@ if(
             Wait(shotCallDelay, WaitBehavior.IgnoreCondition);
         }
     }
-    DestroyHudText(rushHud);
+    DestroyHudText(hud);
 
     LoopIfConditionIsTrue();
 }
