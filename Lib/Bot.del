@@ -1895,7 +1895,8 @@ if(
     SetActionState(ep, GetNextActionState());
 }
 
-define intervalChangeTargetByDamageTaken: 3;
+define intervalChangeTargetByDamageTaken: 5;
+playervar define receiveDamage;
 
 rule: "Bot/ActionState/ChangeTargetToAttackerByDamageTaken"
 Event.OnDamageTaken
@@ -1908,25 +1909,41 @@ if(
         // not own
         Attacker() != ep &&
         // not aimTarget
-        Attacker() != aimTarget
-    )
+        Attacker() != aimTarget &&
+        // ignore minor small damage
+        EventDamage() >= 1
+    )    
 ){
-    AbortIf(EventDamage() <= 5);
+    receiveDamage += EventDamage();
+    
+    if(
+        // total damage is not reached
+        receiveDamage < DefaultPercentage()
+    ){
+        // when not enough damage, wait little more sum damage by wait, for continuous damage judge
+        Wait(0.5, WaitBehavior.RestartWhenTrue);
+    }
+    
     WaitUntilServerLoadLimitRelease();
 
     if(
-        // non state by has not target
-        actionState == ActionState.Non ||
-        // by taken damage high
-        IsTrueProbability(EventDamage()) ||
-        // target not in sight
-        !IsSighted(aimTarget)
+        IsAlive() &&
+        (
+            // non state by has not target
+            actionState == ActionState.Non ||
+            // by target health high
+            IsTrueProbability(receiveDamage) ||
+            // target not in sight
+            !IsSighted(aimTarget)
+        )
     ){
         // set target at attacker
         aimTarget = Attacker();
         // apply next state
         SetActionState(ep, GetNextActionState());
     }
+
+    receiveDamage = 0;
 
     // action call to near bots
     // CallToNearBot();
