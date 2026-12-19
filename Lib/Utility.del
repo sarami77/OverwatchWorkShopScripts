@@ -331,45 +331,46 @@ define GetGrapplePosition(define baseDir!, define checkDirNum!, define detectDis
     checkDirList = ArraySlice(checkDirList, 0, checkDirNum);
     checkDirList = RandomizedArray(checkDirList);
 
-    define maxDistPoint! = null;
-    define maxDist! = 0;
+    define maxDistPosition!;
+    define maxDist!;
 
     // search most long distance each dir
-    for(define index! = 0; index < CountOf(checkDirList); index++){
+    define count! = CountOf(checkDirList);
+    for(define index! = 0; index < count; index++){
         define dir! = WorldVectorOf(checkDirList[index], ep);
         define blockedPosition! = BlockedPosition(ep, dir, detectDist);
         define distToBloked! = DistanceBetween(ep, blockedPosition);
 
         if(
-            // not blocked
-            distToBloked >= detectDist &&
-            // can grap ground 
-            canGrapGround
-        ){
-            // update position to ground
-            blockedPosition = BelowPosition(blockedPosition);
-            distToBloked = DistanceBetween(ep, blockedPosition);
-        }
-
-        if(
-            (
-                canGrapGround ?
-                    true :
-                    // blocked
-                    distToBloked < detectDist
-            ) &&
+            // blocked
+            distToBloked < detectDist &&
             // more long dist
             distToBloked > maxDist
         ){
+            // update position to blocked position
+            maxDistPosition = blockedPosition;
             maxDist = distToBloked;
-            maxDistPoint = blockedPosition;
+        }
+
+        if(
+            // can grap ground
+            canGrapGround &&
+            // final check loop
+            index >= (count - 1) &&
+            // not found blocked pos
+            maxDistPosition == null
+        ){
+            // update position to below position
+            blockedPosition = BelowPosition(blockedPosition);
+            maxDistPosition = blockedPosition;
+            maxDist = distToBloked;
         }
     }
 
-    if(maxDistPoint != null){
+    if(maxDistPosition != null){
         grapplePosition =
             // blocked as base
-            maxDistPoint +
+            maxDistPosition +
             // add hight by cutout
             Vector(0, (detectDist - maxDist) * 0.7, 0);
     }
