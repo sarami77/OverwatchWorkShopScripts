@@ -1691,52 +1691,18 @@ Event.OngoingGlobal
 if(
     IsGameInProgress()
 ){
-    define objOnPos = CurrentObjectOnPosition();
-
-    // for defend on path to object
-    if(!IsTeamOnObject(humanTeam)){
-        define clsPlrPos = ClosestPlayerTo(objOnPos, humanTeam);
-
-        // get placeAreaBasePosition by base posiiton and direction
-        placeAreaBasePosition = GetPlaceAreaBasePosition(
-            clsPlrPos,
-            DirectionTowards(clsPlrPos, objOnPos),
-            placeAreaOffset
-        );
-        // get placeAreaSize without sclae for path defend
-        placeAreaSize = placeAreaBaseSize;
-    }
-    // for defend on capture point
-    else if(!HasObjectDirection()){
-        // get placeAreaBasePosition by object position
-        placeAreaBasePosition = objOnPos;
-        // get placeAreaSize with sclae for point defend
-        placeAreaSize = placeAreaBaseSize + (placeAreaOffset / 2);
-    }
-    // for defend on payload
-    else{
-        // get placeAreaBasePosition by base posiiton and direction
-        placeAreaBasePosition = GetPlaceAreaBasePosition(
-            objOnPos,
-            objectDirection,
-            placeAreaOffset);
-        // get placeAreaSize with scale by cutout distance
-        placeAreaSize = placeAreaBaseSize + (
-            placeAreaBaseSize *
-            // cutout distance scale
-            (placeAreaOffset - DistanceBetween(objOnPos, blockedPos)) / placeAreaOffset
-        );
-    }
+    // set place area base position
+    SetPlaceAreaBasePosition();
 
     // if has not update flag of teleportBasePosition
     if(!needUpdateTeleportBasePosition){
-        // check update condition
+        // check teleportBasePosition update condition
         if(
                 // position invalid
                 teleportBasePosition == null ||
                 // by probability
                 IsTrueProbability(3) ||
-                // position too far base position
+                // teleportBasePosition too far from base position
                 (DistanceBetween(teleportBasePosition, placeAreaBasePosition) > placeAreaSize) ||
                 // not line from base position
                 !IsInLineOfSight(PositionOffsetY1() + teleportBasePosition, PositionOffsetY1() + placeAreaBasePosition, BarrierLOS.NoBarriersBlock) ||
@@ -1783,10 +1749,49 @@ if(
     LoopIfConditionIsTrue();
 }
 
+void SetPlaceAreaBasePosition() globalvar "SetPlaceAreaBasePosition"{
+    define objOnPos = CurrentObjectOnPosition();
+
+    // for defend on path to object
+    if(!IsTeamOnObject(humanTeam)){
+        define clsPlrPos = ClosestPlayerTo(objOnPos, humanTeam);
+
+        // get placeAreaBasePosition by base posiiton and direction
+        placeAreaBasePosition = GetPathMiddlePosition(
+            clsPlrPos,
+            DirectionTowards(clsPlrPos, objOnPos),
+            placeAreaOffset
+        );
+        // get placeAreaSize without sclae for path defend
+        placeAreaSize = placeAreaBaseSize;
+    }
+    // for defend on capture point
+    else if(!HasObjectDirection()){
+        // get placeAreaBasePosition by object position
+        placeAreaBasePosition = objOnPos;
+        // get placeAreaSize with sclae for point defend
+        placeAreaSize = placeAreaBaseSize + (placeAreaOffset / 2);
+    }
+    // for defend on payload
+    else{
+        // get placeAreaBasePosition by base posiiton and direction
+        placeAreaBasePosition = GetPathMiddlePosition(
+            objOnPos,
+            objectDirection,
+            placeAreaOffset);
+        // get placeAreaSize with scale by cutout distance
+        placeAreaSize = placeAreaBaseSize + (
+            placeAreaBaseSize *
+            // cutout distance scale
+            (placeAreaOffset - DistanceBetween(objOnPos, blockedPos)) / placeAreaOffset
+        );
+    }
+}
+
 globalvar define dbgBasePosition!;
 
-// TAG EnemyBot/Teleport/GetPlaceAreaBasePosition
-define GetPlaceAreaBasePosition(define basePosition, define baseDirection, define baseDistance) globalvar "GetPlaceAreaBasePosition"{
+// TAG EnemyBot/Teleport/GetPathMiddlePosition
+define GetPathMiddlePosition(define basePosition, define baseDirection, define baseDistance) globalvar "GetPathMiddlePosition"{
     dbgBasePosition = basePosition;
     
     define returnPosition! = null;
