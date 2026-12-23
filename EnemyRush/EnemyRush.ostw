@@ -1683,7 +1683,6 @@ globalvar define teleportCandidatePositionArray;
 playervar define teleportPosition;
 
 // TAG EnemyBot/Teleport/UpdateTeleportBasePosition ----------
-globalvar define needUpdateTeleportBasePosition;
 globalvar define blockedPos;
 
 rule: "EnemyBot/Teleport/UpdateTeleportBasePosition"
@@ -1693,29 +1692,20 @@ if(
 ){
     // set place area base position
     SetPlaceAreaBasePosition();
-
-    // if has not update flag of teleportBasePosition
-    if(!needUpdateTeleportBasePosition){
-        // check teleportBasePosition update condition
-        if(
-                // position invalid
-                teleportBasePosition == null ||
-                // by probability
-                IsTrueProbability(3) ||
-                // teleportBasePosition too far from base position
-                (DistanceBetween(teleportBasePosition, placeAreaBasePosition) > placeAreaSize) ||
-                // not line from base position
-                !IsInLineOfSight(PositionOffsetY1() + teleportBasePosition, PositionOffsetY1() + placeAreaBasePosition, BarrierLOS.NoBarriersBlock) ||
-                // position too close player position
-                (DistanceBetween(teleportBasePosition, PositionOf(ClosestPlayerTo(teleportBasePosition, humanTeam))) <= teleportAreaSize)
-        ){
-            needUpdateTeleportBasePosition = true;
-        }
-    }
     
-    // if has update flag
+    // check teleportBasePosition update condition
     if(
-        needUpdateTeleportBasePosition
+        // position invalid
+        teleportBasePosition == null ||
+        // by probability
+        IsTrueProbability(3) ||
+        // teleportBasePosition too far from newest base position
+        (DistanceBetween(teleportBasePosition, placeAreaBasePosition) > placeAreaSize) ||
+        // not line from base position
+        !IsInLineOfSight(PositionOffsetY1() + teleportBasePosition, PositionOffsetY1() + placeAreaBasePosition, BarrierLOS.NoBarriersBlock) ||
+        // position too close player position
+        (DistanceBetween(teleportBasePosition, PositionOf(ClosestPlayerTo(teleportBasePosition, humanTeam))) <= teleportAreaSize)
+
     ){
         define newPosition! = null;
         // calc new position
@@ -1725,8 +1715,6 @@ if(
         if(
             newPosition != null
         ){
-            // release update flag
-            needUpdateTeleportBasePosition = false;
             // update teleportBasePosition by new position
             teleportBasePosition = newPosition;
             // reset teleport candidate position array
@@ -2043,34 +2031,6 @@ void DoTeleport(define isBeamFromBody!, define isTeleportToOnObject!)"DoTeleport
         // show teleport effect
         PlayTeleportEffect(false, isBeamFromBody);
     }
-}
-
-globalvar define sucideCount!;
-
-rule: "EnemyBot/Teleport/ResetTeleportBasePosition"
-Event.OnDeath
-if(
-    !needUpdateTeleportBasePosition &&
-    TeamOf() == enemyTeam &&
-    Attacker() == ep
-){
-    sucideCount ++;
-
-    if(sucideCount >= 3){
-        // reset by invalid position
-        needUpdateTeleportBasePosition = true;
-        sucideCount = 0;
-    }
-}
-
-rule: "EnemyBot/Teleport/cooldownSucideCount"
-Event.OngoingGlobal
-if(
-    sucideCount > 0
-){
-    Wait(1.0, WaitBehavior.IgnoreCondition);
-    sucideCount --;
-    LoopIfConditionIsTrue();
 }
 
 rule: "EnemyBot/Teleport/teleportByRespawn"
