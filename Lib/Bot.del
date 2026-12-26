@@ -387,21 +387,23 @@ void PolingAction() playervar "PolingAction"{
         // HasSpawned(aimTarget) &&
         IsAlive(aimTarget) &&
         Health(aimTarget) <= meleeDamage * (isMeleeHero ? 3 : 1) &&
-        DistanceBetween(ep, aimTarget) <= meleeRange * (meleeRange ? 2 : 1)
+        DistanceBetween(ep, aimTarget) <= meleeRange * (isMeleeHero ? 2 : 1)
     ){
         // melee
         PressButton(ep, Button.Melee);
         Wait(0.5, WaitBehavior.AbortWhenFalse);
     }
 
+    define isInCombat = IsInCombat();
+
     // reload
     if(
         (
-            !IsInCombat() &&
+            !isInCombat &&
             IsCanFillAmmo()
         ) ||
         (
-            IsInCombat() &&
+            isInCombat &&
             IsOutOfAmmo()
         )
     ){
@@ -460,7 +462,7 @@ void PolingAction() playervar "PolingAction"{
     // Ana
     else if(hero == Hero.Ana){
         if(
-            IsInCombat() &&
+            isInCombat &&
             UltimateChargePercent() >= DefaultPercentage()
         ){
             // get ultimate ready or ultimate using or low helath player
@@ -627,6 +629,7 @@ void PolingAction() playervar "PolingAction"{
     // Baptiste
     else if(hero == Hero.Baptiste){
         if(
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability2) <= 0
         ){
             // get ultimate ready or ultimate using or low helath player
@@ -651,6 +654,7 @@ void PolingAction() playervar "PolingAction"{
     // Dva
     else if(hero == Hero.Dva){
         if(
+            isInCombat &&
             // mech mode
             !IsInAlternateForm() &&
             AbilityCooldown(ep, Button.Ability1) <= 0 &&
@@ -666,10 +670,11 @@ void PolingAction() playervar "PolingAction"{
     // Zarya
     else if(hero == Hero.Zarya){
         if(
+            isInCombat &&
             IsTrueProbability(50) &&
             AbilityCooldown(ep, Button.Ability2) <= 0
         ){
-            // get ultimate ready or ultimate using or low helath player
+            // get low helath player
             define protectTarget! = 
                 RandomValueInArray(
                     FilteredArray(
@@ -690,11 +695,27 @@ void PolingAction() playervar "PolingAction"{
     // Kiriko
     else if(hero == Hero.Kiriko){
         if(
-            actionState == ActionState.Support &&
-            AbilityCooldown(ep, Button.Ability2) <= 0 &&
-            NormalizedHealth(aimTarget) <= criticalDamageHealthScale
+            isInCombat &&
+            IsTrueProbability(50) &&
+            AbilityCooldown(ep, Button.Ability2) <= 0
+
         ){
-            PressButton(ep, Button.Ability2);
+            // get low helath player
+            define protectTarget! = 
+                RandomValueInArray(
+                    FilteredArray(
+                        AllLivingPlayers(TeamOf()),
+                        (
+                            ae != ep &&
+                            NormalizedHealth(ae) <= criticalDamageHealthScale &&
+                            CanFindLine(ae)
+                        )
+                    )
+                );
+
+            if(protectTarget != null){
+                StartFacingTemporaryWithButton(protectTarget, Button.Ability2);
+            }
         }
 
         if(
@@ -719,7 +740,7 @@ void PolingAction() playervar "PolingAction"{
     }
     else if(hero == Hero.Symmetra){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(DefaultPercentage() * NormalizedHealth()) &&
             AbilityCooldown(ep, Button.Ability2) <= 0 &&
             DistanceBetween(ep, aimTarget) > ActionRange.Close
@@ -744,7 +765,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Lifeweaver){
         // use petal platform
         if(
-            IsInCombat() &&
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability1) <= 0 &&
             !IsUsingAbility1(ep)
         ){
@@ -788,6 +809,7 @@ void PolingAction() playervar "PolingAction"{
 
         // use life grip
         if(
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability2) <= 0
         ){
             // get ultimate ready or ultimate using or low helath player
@@ -812,6 +834,7 @@ void PolingAction() playervar "PolingAction"{
     // Tracer
     else if(hero == Hero.Tracer){
         if(
+            isInCombat &&
             // by own health low
             IsTrueProbability(150 * (1 - NormalizedHealth())) &&
             AbilityCooldown(ep, Button.Ability2) <= 0
@@ -821,7 +844,10 @@ void PolingAction() playervar "PolingAction"{
     }
     // Zenyatta
     else if(hero == Hero.Zenyatta){
-        if(!IsFiringSecondary()){
+        if(
+            isInCombat &&
+            !IsFiringSecondary()
+        ){
             if(
                 IsTrueProbability(IsUsingAbility1() ? 50 : DefaultPercentage())
             ){
@@ -891,7 +917,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Ashe){
         // shot dynamite
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.Ability2) <= 0 &&
             Ammo(ep, 0) > 0
@@ -910,7 +936,7 @@ void PolingAction() playervar "PolingAction"{
 
         // fallback by corch gun
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(50) &&
             DistanceBetween(ep, aimTarget) <= ActionRange.Close
         ){
@@ -951,7 +977,7 @@ void PolingAction() playervar "PolingAction"{
     // Bastion
     else if(hero == Hero.Bastion){
         if(
-            IsInCombat() &&
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability1) <= 0 &&
             !IsUsingAbility1() &&
             !IsUsingUltimate()
@@ -962,7 +988,7 @@ void PolingAction() playervar "PolingAction"{
     // Cassidy
     else if(hero == Hero.Cassidy){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(50) &&
             DistanceBetween(ep, aimTarget) <= ActionRange.Close &&
             !IsUsingUltimate()  // for not ult cancel
@@ -985,7 +1011,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Hanzo){
         // fallback by double jump
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             DistanceBetween(ep, aimTarget) <= ActionRange.Close
         ){
@@ -1006,7 +1032,7 @@ void PolingAction() playervar "PolingAction"{
     // Hazard
     else if(hero == Hero.Hazard){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.Ability1) <= 0
         ){
@@ -1019,7 +1045,7 @@ void PolingAction() playervar "PolingAction"{
     // Hudson
     else if(hero == Hero_Hudson){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.Ability1) <= 0
         ){
@@ -1036,7 +1062,7 @@ void PolingAction() playervar "PolingAction"{
     // Illari
     else if(hero == Hero.Illari){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.Ability1) <= 0
         ){
@@ -1049,7 +1075,7 @@ void PolingAction() playervar "PolingAction"{
     // Ramattra
     else if(hero == Hero.Ramattra){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(50) &&
             AbilityCooldown(ep, Button.SecondaryFire) <= 0 &&
             !IsNemesisForm(ep)
@@ -1068,7 +1094,7 @@ void PolingAction() playervar "PolingAction"{
     // Reinhardt
     else if(hero == Hero.Reinhardt){
         if(
-            IsInCombat() &&
+            isInCombat &&
             // by own health low
             IsTrueProbability(DefaultPercentage() * (1 - NormalizedHealth()))
         ){
@@ -1078,7 +1104,7 @@ void PolingAction() playervar "PolingAction"{
     // Sombra
     else if(hero == Hero.Sombra){
         if(
-            IsInCombat() &&
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability2) <= 0 &&
             // by own health low
             IsTrueProbability(150 * (1 - NormalizedHealth()))
@@ -1162,7 +1188,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Mei){
         // use ice wall
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(25)  &&
             AbilityCooldown(ep, Button.Ability2) <= 0
         ){
@@ -1201,7 +1227,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Reaper){
         // teleport enemy behind with shadow step 
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(DefaultPercentage() * NormalizedHealth()) &&
             AbilityCooldown(ep, Button.Ability2) <= 0 &&
             DistanceBetween(ep, aimTarget) > ActionRange.Close
@@ -1218,7 +1244,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Sojourn){
         // fire charged railgun 
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsUsingUltimate()
         ){
             Wait(RandomReal(0.1, 2.5), WaitBehavior.IgnoreCondition);
@@ -1229,7 +1255,7 @@ void PolingAction() playervar "PolingAction"{
     // Torbjorn
     else if(hero == Hero.Torbjorn){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(50) &&
             DistanceBetween(ep, aimTarget) <= ActionRange.Close
         ){
@@ -1260,7 +1286,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.Venture){
         // teleport enemy behind with shadow step 
         if(
-            IsInCombat() &&
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability1) <= 0 &&
             DistanceBetween(ep, aimTarget) > ActionRange.Close
         ){
@@ -1287,7 +1313,7 @@ void PolingAction() playervar "PolingAction"{
     // Vendetta
     else if(hero == Hero.Vendetta){
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.Ability1) <= 0
         ){
@@ -1302,7 +1328,7 @@ void PolingAction() playervar "PolingAction"{
     else if(hero == Hero.WreckingBall){
         // use graple hook and tackle
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.SecondaryFire) <= 0
         ){
@@ -1316,7 +1342,7 @@ void PolingAction() playervar "PolingAction"{
 
         // use pile driver
         if(
-            IsInCombat() &&
+            isInCombat &&
             IsTrueProbability(75) &&
             AbilityCooldown(ep, Button.Crouch) <= 0
         ){
@@ -1332,7 +1358,7 @@ void PolingAction() playervar "PolingAction"{
     // Emre
     else if(hero == Hero.Emre){
         if(
-            IsInCombat() &&
+            isInCombat &&
             AbilityCooldown(ep, Button.Ability1) <= 0 &&
             IsTrueProbability((1 - NormalizedHealth()) * 100)
         ){
@@ -1360,7 +1386,7 @@ void PolingAction() playervar "PolingAction"{
         }
 
         if(
-            IsInCombat() &&
+            isInCombat &&
             DistanceBetween(ep, aimTarget) <= ActionRange.Close
         ){
             enableButtonControl = false;
@@ -2088,28 +2114,30 @@ playervar define actionRangeMax!;
 
 playervar define aimScatter;
 playervar define supportPrioloty!;
-playervar define supportButtons;
-playervar define attackButtons;
 playervar define hasDoubleJump!;
 
+playervar define primaryFireButtonRole!;
 playervar define primaryFireButtonBehaivor!;
 playervar define primaryFireButtonReleaseMin!;
 playervar define primaryFireButtonReleaseMax!;
 playervar define primaryFireButtonPressMin!;
 playervar define primaryFireButtonPressMax!;
 
+playervar define secondaryFireButtonRole!;
 playervar define secondaryFireButtonBehaivor!;
 playervar define secondaryFireButtonReleaseMin!;
 playervar define secondaryFireButtonReleaseMax!;
 playervar define secondaryFireButtonPressMin!;
 playervar define secondaryFireButtonPressMax!;
 
+playervar define ability1ButtonRole!;
 playervar define ability1ButtonBehaivor!;
 playervar define ability1ButtonReleaseMin!;
 playervar define ability1ButtonReleaseMax!;
 playervar define ability1ButtonPressMin!;
 playervar define ability1ButtonPressMax!;
 
+playervar define ability2ButtonRole!;
 playervar define ability2ButtonBehaivor!;
 playervar define ability2ButtonReleaseMin!;
 playervar define ability2ButtonReleaseMax!;
@@ -2139,6 +2167,12 @@ enum ButtonBehaivor{
     ReleaseRepeat
 }
 
+enum ButtonRole{
+    Attack,
+    Support,
+    Both
+}
+
 void SetButtonControlPropety()"SetButtonControlPropety"{
     // basic routine
     aimScatter = 0.4;
@@ -2147,38 +2181,36 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
     actionRangeMax = ActionRange.Middle;
 
     hasDoubleJump = false;
-    supportButtons = [];
-    attackButtons = [
-        Button.PrimaryFire,
-        Button.SecondaryFire,
-        Button.Ability1,
-        Button.Ability2
-    ];
 
+    primaryFireButtonRole = ButtonRole.Both;
     primaryFireButtonBehaivor = ButtonBehaivor.ReleasePress;
     primaryFireButtonReleaseMin = 0;
     primaryFireButtonReleaseMax = 1;
     primaryFireButtonPressMin = 0;
     primaryFireButtonPressMax = 5;
 
+    secondaryFireButtonRole = ButtonRole.Both;
     secondaryFireButtonBehaivor = ButtonBehaivor.ReleasePress;
     secondaryFireButtonReleaseMin = 0;
     secondaryFireButtonReleaseMax = 1;
     secondaryFireButtonPressMin = 0;
     secondaryFireButtonPressMax = 5;
 
+    ability1ButtonRole = ButtonRole.Both;
     ability1ButtonBehaivor = ButtonBehaivor.ReleasePress;
     ability1ButtonReleaseMin = 0;
     ability1ButtonReleaseMax = 5;
     ability1ButtonPressMin = 0;
     ability1ButtonPressMax = 1;
 
+    ability2ButtonRole = ButtonRole.Both;
     ability2ButtonBehaivor = ButtonBehaivor.ReleasePress;
     ability2ButtonReleaseMin = 0;
     ability2ButtonReleaseMax = 5;
     ability2ButtonPressMin = 0;
     ability2ButtonPressMax = 1;
 
+    // ultimateButtonRole = ButtonRole.Both;
     ultimateButtonBehaivor = ButtonBehaivor.ReleasePress;
     ultimateButtonReleaseMin = 0;
     ultimateButtonReleaseMax = 5;
@@ -2215,15 +2247,11 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         aimScatter = 0.2;   // to precision shooting
         actionRangeMin = ActionRange.Middle;
         actionRangeMax = ActionRange.Far;
+        ability1ButtonRole = ButtonRole.Attack;
         secondaryFireButtonPressMin = 30;      // to more use scorp
         secondaryFireButtonPressMax = 40;      // to more use scorp
         jumpButtonReleaseMax = 40;              // to suppress cancel scorp
         ultimateButtonBehaivor = ButtonBehaivor.Non;          // to suppress over use nano boost (Prefer PolingAction
-        supportButtons = [
-            Button.PrimaryFire,
-            Button.SecondaryFire,
-            Button.Ability2
-        ];
         break;
 
         case Hero.Ashe:
@@ -2242,17 +2270,11 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         actionRangeMin = ActionRange.Middle;
         actionRangeMax = ActionRange.Far;
         ability2ButtonBehaivor = ButtonBehaivor.Non;          // to suppress over use inmortal field (Prefer PolingAction
+        primaryFireButtonRole = ButtonRole.Attack;
+        secondaryFireButtonRole = ButtonRole.Support;
         jumpButtonReleaseMax = 5;               // to more use exo boots
         crouchButtonReleaseMax = 1;             // to more use exo boots
         crouchButtonPressMax = 20;              // to more use exo boots
-        supportButtons = [
-            Button.SecondaryFire,
-            Button.Ability1
-        ];
-        attackButtons = [
-            Button.PrimaryFire,
-            Button.Ability1
-        ];
         enablePlaceUltimate = true;
         break;
 
@@ -2270,12 +2292,12 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         supportPrioloty = 0.5;
         actionRangeMin = ActionRange.Melee;
         actionRangeMax = ActionRange.Close;
+        primaryFireButtonRole = ButtonRole.Attack;
+        secondaryFireButtonRole = ButtonRole.Attack;
+        ability1ButtonRole = ButtonRole.Attack;
         primaryFireButtonPressMax = 20;
         secondaryFireButtonReleaseMax = rva([5, 30]);      // to suppress over use shield
         ability2ButtonBehaivor = ButtonBehaivor.Non;           // to more use repair pack
-        supportButtons = [
-            Button.SecondaryFire
-        ];
         break;
 
         case Hero.Cassidy:
@@ -2299,12 +2321,6 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         actionRangeMax = ActionRange.Far;
         jumpButtonPressMax = 5;                 // to more use hover jet
         secondaryFireButtonReleaseMax = 10;
-        supportButtons = [
-            Button.PrimaryFire,
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
         break;
 
         case Hero.Domina:
@@ -2374,19 +2390,13 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         case Hero.Illari:
         supportPrioloty = 1.0;
         aimScatter = 0.2;
-        supportButtons = [
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
-        attackButtons = [
-            Button.PrimaryFire,
-            Button.Ability1
-        ];
+        primaryFireButtonRole = ButtonRole.Attack;
         primaryFireButtonReleaseMin = 0.2;      // to charge enough sorar rifle
         primaryFireButtonReleaseMax = 0.8;      // to suppress charge over sorar rifle
         primaryFireButtonPressMin = 0;          // to more use sorar rifle
         primaryFireButtonPressMax = 1.0;          // to more use sorar rifle
+        secondaryFireButtonRole = ButtonRole.Support;
+        ability2ButtonRole = ButtonRole.Support;
         break;
 
         case Hero.JetpackCat:
@@ -2394,11 +2404,6 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         primaryFireButtonReleaseMax = 1;
         jumpButtonPressMax = 3;                 // to more use jetpack
         ability1ButtonBehaivor = ButtonBehaivor.Non;          // to suppress over use carryer (Prefer PolingAction
-        supportButtons = [
-            Button.PrimaryFire,
-            Button.SecondaryFire,
-            Button.Ability2
-        ];
         break;
 
         case Hero.JunkerQueen:
@@ -2416,12 +2421,6 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         supportPrioloty = 1.0;
         actionRangeMin = ActionRange.Middle;
         actionRangeMax = ActionRange.Far;
-        supportButtons = [
-            Button.PrimaryFire,
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
         hasDoubleJump = true;
         break;
 
@@ -2432,12 +2431,8 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         jumpButtonPressMax = 5;                 // to more use wall crime
         ability1ButtonBehaivor = ButtonBehaivor.Non;
         ability2ButtonBehaivor = ButtonBehaivor.Non;
-        supportButtons = [
-            Button.PrimaryFire
-        ];
-        attackButtons = [
-            Button.SecondaryFire
-        ];
+        primaryFireButtonRole = ButtonRole.Support;
+        secondaryFireButtonRole = ButtonRole.Attack;
         break;
 
         case Hero.Lifeweaver:
@@ -2447,14 +2442,10 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         jumpButtonReleaseMax = 5;               // to more use life step
         ability1ButtonBehaivor = ButtonBehaivor.Non;          // to suppress over use petal platform (Prefer PolingAction
         ability2ButtonBehaivor = ButtonBehaivor.Non;          // to suppress over use life grip (Prefer PolingAction
-        supportButtons = [
-            Button.PrimaryFire
-        ];
-        attackButtons = [
-            Button.SecondaryFire
-        ];
+        primaryFireButtonRole = ButtonRole.Support;
         primaryFireButtonPressMin = 0.8;        // to charge enough healing blossom
         primaryFireButtonPressMax = 1.4;        // to suppress charge over healing blossom
+        secondaryFireButtonRole = ButtonRole.Attack;
         hasDoubleJump = true;
         enablePlaceUltimate = true;
         break;
@@ -2463,9 +2454,8 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         supportPrioloty = 0.75;
         jumpButtonPressMax = 10;
         ability1ButtonBehaivor = ButtonBehaivor.Non;          // to suppress over use cross fade (Prefer PolingAction
-        supportButtons = [
-            Button.Ability2
-        ];
+        primaryFireButtonRole = ButtonRole.Attack;
+        secondaryFireButtonRole = ButtonRole.Attack;
         break;
 
         case Hero.Mei:
@@ -2484,40 +2474,20 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         ability1ButtonPressMax = 5;
         ability2ButtonPressMax = 10;            // to more use resuscitation
         ability2ButtonReleaseMax = 0.1;         // to more use resuscitation
-        supportButtons = [
-            Button.PrimaryFire,
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
         break;
 
         case Hero.Mizuki:
         supportPrioloty = 1.0;
         enablePlaceUltimate = true;
-        attackButtons = [
-            Button.PrimaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
-        supportButtons = [
-            Button.SecondaryFire,
-            Button.Ability1
-        ];
+        primaryFireButtonRole = ButtonRole.Attack;
+        secondaryFireButtonRole = ButtonRole.Support;
+        ability2ButtonRole = ButtonRole.Attack;
         break;
 
         case Hero.Moira:
         supportPrioloty = 0.75;
-        supportButtons = [
-            Button.PrimaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
-        attackButtons = [
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
+        primaryFireButtonRole = ButtonRole.Support;
+        secondaryFireButtonRole = ButtonRole.Attack;
         break;
 
         case Hero.Orisa:
@@ -2573,16 +2543,8 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         case Hero.Sombra:
         supportPrioloty = 1.0;
         ability2ButtonReleaseMax = 15;          // to suppress over use trans locator
-        attackButtons = [
-            Button.PrimaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
-        supportButtons = [
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
+        primaryFireButtonRole = ButtonRole.Attack;
+        secondaryFireButtonRole = ButtonRole.Support;
         break;
 
         case Hero.Symmetra:
@@ -2642,16 +2604,8 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         supportPrioloty = 1.0;
         actionRangeMin = ActionRange.Middle;
         actionRangeMax = ActionRange.Far;
-        attackButtons = [
-            Button.PrimaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
-        supportButtons = [
-            Button.SecondaryFire,
-            Button.Ability1,
-            Button.Ability2
-        ];
+        primaryFireButtonRole = ButtonRole.Attack;
+        secondaryFireButtonRole = ButtonRole.Support;
         break;
 
         case Hero.Winston:
@@ -2659,11 +2613,6 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         break;
 
         case Hero.Zarya:
-        attackButtons = [
-            Button.PrimaryFire,
-            Button.SecondaryFire,
-            Button.Ability1
-        ];
         ability1ButtonReleaseMax = 10;
         ability2ButtonBehaivor = ButtonBehaivor.Non;          // control Prefer PolingAction
         break;
@@ -2672,10 +2621,6 @@ void SetButtonControlPropety()"SetButtonControlPropety"{
         supportPrioloty = 0.5;
         actionRangeMin = ActionRange.Middle;
         actionRangeMax = ActionRange.Far;
-        supportButtons = [
-            Button.Ability1,
-            Button.Ability2
-        ];
         primaryFireButtonReleaseMin = 1;
         secondaryFireButtonReleaseMax = 1;
         ability1ButtonBehaivor = ButtonBehaivor.Non;        // control by Prefer PolingAction
@@ -2708,11 +2653,11 @@ if(
     StartButtonControl(
         Button.PrimaryFire,
         primaryFireButtonBehaivor,
+        primaryFireButtonRole,
         primaryFireButtonReleaseMin,
         primaryFireButtonReleaseMax,
         primaryFireButtonPressMin,
         primaryFireButtonPressMax,
-        true
     );
 }
 
@@ -2725,11 +2670,11 @@ if(
     StartButtonControl(
         Button.SecondaryFire,
         secondaryFireButtonBehaivor,
+        secondaryFireButtonRole,
         secondaryFireButtonReleaseMin,
         secondaryFireButtonReleaseMax,
         secondaryFireButtonPressMin,
         secondaryFireButtonPressMax,
-        true
     );
 }
 
@@ -2742,11 +2687,11 @@ if(
     StartButtonControl(
         Button.Ability1,
         ability1ButtonBehaivor,
+        ability1ButtonRole,
         ability1ButtonReleaseMin,
         ability1ButtonReleaseMax,
         ability1ButtonPressMin,
         ability1ButtonPressMax,
-        true
     );
 }
 
@@ -2759,11 +2704,11 @@ if(
     StartButtonControl(
         Button.Ability2,
         ability2ButtonBehaivor,
+        ability2ButtonRole,
         ability2ButtonReleaseMin,
         ability2ButtonReleaseMax,
         ability2ButtonPressMin,
         ability2ButtonPressMax,
-        true
     );
 }
 
@@ -2776,6 +2721,7 @@ if(
     StartButtonControl(
         Button.Ultimate,
         ultimateButtonBehaivor,
+        ButtonRole.Both,
         ultimateButtonReleaseMin,
         ultimateButtonReleaseMax,
         ultimateButtonPressMin,
@@ -2792,6 +2738,7 @@ if(
     StartButtonControl(
         Button.Jump,
         ButtonBehaivor.ReleasePress,
+        ButtonRole.Both,
         jumpButtonReleaseMin,
         jumpButtonReleaseMax,
         jumpButtonPressMin,
@@ -2808,6 +2755,7 @@ if(
     StartButtonControl(
         Button.Crouch,
         ButtonBehaivor.ReleasePress,
+        ButtonRole.Both,
         ultimateButtonReleaseMin,
         ultimateButtonReleaseMax,
         ultimateButtonPressMin,
@@ -2841,12 +2789,11 @@ playervar define repeatInterval;
 void StartButtonControl(
     in define button,
     in define buttonBehaivor,
+    in define buttonRole,
     in define releaseMin,
     in define releaseMax,
     in define pressMin,
-    in define pressMax,
-    in define isDependingActionState = false,
-    in define notWait = false
+    in define pressMax
 ){
     if(
         noButtonControl ||
@@ -2856,18 +2803,11 @@ void StartButtonControl(
     } 
 
     define startButonControl =
-            !isDependingActionState
-                || 
-            // if button dependent state
-            (
-                actionState == ActionState.Attack &&
-                ArrayContains(attackButtons, button)
-            )
-                ||
-            (
-                actionState == ActionState.Support &&
-                ArrayContains(supportButtons, button)
-            );
+        buttonRole == ButtonRole.Both
+            ||
+        (buttonRole == ButtonRole.Attack && actionState == ActionState.Attack)
+            ||
+        (buttonRole == ButtonRole.Support && actionState == ButtonRole.Support);            
 
     if(!startButonControl){
         // stop button
@@ -2885,7 +2825,7 @@ void StartButtonControl(
             enableButtonControl &&
             IsAlive()
         ){
-            if(!notWait) WaitUntilServerLoadLimitRelease();
+            WaitUntilServerLoadLimitRelease();
             
             // release-press action
             if(buttonBehaivor == ButtonBehaivor.ReleasePress){
